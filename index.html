@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrakenUP • NFT Preview</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#10121b;color:#f5f6fa;font:16px Arial,sans-serif}
+    .wrap{max-width:520px;margin:0 auto;padding:28px 18px}
+    .logo{font-size:13px;color:#a8acc2;letter-spacing:2px;font-weight:bold}
+    h1{font-size:27px;margin:12px 0 8px}.sub{color:#a8acc2;line-height:1.5;margin-bottom:24px}
+    input{width:100%;padding:15px;border:1px solid #34384c;border-radius:13px;background:#1b1e2b;color:white;font-size:15px;outline:none}
+    button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:13px;background:#795cff;color:white;font-size:16px;font-weight:bold}
+    .card{margin-top:22px;padding:16px;border:1px solid #303448;border-radius:18px;background:#191c29}
+    .preview{height:250px;border-radius:14px;background:#11131c;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#777d96;text-align:center;padding:12px}
+    .preview img,.preview video{max-width:100%;max-height:100%;object-fit:contain}
+    .status{font-size:13px;color:#a8acc2;line-height:1.5;margin-top:13px;overflow-wrap:anywhere}
+    .hint{font-size:12px;color:#777d96;line-height:1.5;margin-top:18px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">KRAKENUP / MINI APP</div>
+  <h1>NFT Gift Preview</h1>
+  <div class="sub">Вставь ссылку на подарок или прямую ссылку на изображение, чтобы проверить предпросмотр.</div>
+  <input id="giftUrl" placeholder="https://t.me/nft/... или https://site/image.gif">
+  <button id="showBtn">Показать</button>
+  <div class="card">
+    <div class="preview" id="preview">Здесь появится предпросмотр</div>
+    <div class="status" id="status">Ожидаю ссылку…</div>
+  </div>
+  <div class="hint">
+    Демо-версия: прямые ссылки на JPG, PNG, GIF и WEBP отображаются автоматически.
+    Ссылки t.me/nft распознаются, но получение оригинального медиа NFT требует отдельного источника данных — публичный Bot API не отдаёт его по одной ссылке.
+  </div>
+</div>
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const input = document.getElementById('giftUrl');
+  const preview = document.getElementById('preview');
+  const status = document.getElementById('status');
+
+  document.getElementById('showBtn').addEventListener('click', () => {
+    const raw = input.value.trim();
+    preview.replaceChildren();
+    if (!raw) { status.textContent = 'Сначала вставь ссылку.'; return; }
+
+    let url;
+    try { url = new URL(raw); } catch {
+      status.textContent = 'Некорректная ссылка. Вставь полный URL с https://';
+      return;
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      status.textContent = 'Поддерживаются только HTTP/HTTPS ссылки.'; return;
+    }
+
+    const isTelegramNft = /(^|\.)t\.me$/i.test(url.hostname) && url.pathname.startsWith('/nft/');
+    if (isTelegramNft) {
+      const slug = decodeURIComponent(url.pathname.split('/').filter(Boolean)[1] || 'NFT');
+      status.textContent = 'Найдена ссылка Telegram NFT: ' + slug +
+        '. Для загрузки оригинальной картинки/анимации нужен API или источник медиа.';
+      preview.textContent = 'NFT: ' + slug;
+      return;
+    }
+
+    if (/\.(mp4|webm)$/i.test(url.pathname)) {
+      const video = document.createElement('video');
+      video.src = url.href; video.autoplay = true; video.loop = true; video.muted = true; video.controls = true;
+      preview.appendChild(video);
+      status.textContent = 'Пробую показать видео-анимацию.';
+    } else {
+      const img = document.createElement('img');
+      img.src = url.href; img.alt = 'NFT preview';
+      img.onload = () => status.textContent = 'Изображение загружено.';
+      img.onerror = () => status.textContent = 'Не удалось загрузить файл. Нужна прямая публичная ссылка на медиа.';
+      preview.appendChild(img);
+      status.textContent = 'Загружаю изображение…';
+    }
+  });
+</script>
+</body>
+</html>
